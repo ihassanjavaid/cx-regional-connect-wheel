@@ -219,6 +219,10 @@ button:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
             </div>
             <button class="sbtn primary" id="drawBtn">DRAW</button>
           </div>
+          <div class="dareBar" id="barPicked" hidden>
+            <button class="sbtn" id="redrawPlayers">DRAW PLAYERS AGAIN</button>
+            <button class="sbtn primary" id="revealDare">REVEAL DARE</button>
+          </div>
           <div class="dareBar" id="barResult" hidden>
             <div class="askLine">Remove this dare from the pool?</div>
             <button class="sbtn" id="keepDare">KEEP DARE</button>
@@ -657,7 +661,7 @@ const Conf=(()=>{
 })();
 
 /* ============ dare draw ============ */
-const DR={phase:"idle",players:[],dare:null,timers:[]};
+const DR={phase:"idle",step:0,players:[],dare:null,timers:[]};
 function dareFont(len){return len>170?22:len>110?28:len>60?36:46}
 function playerSize(n){return n<=3?{cols:n,fs:36}:n<=6?{cols:3,fs:28}:n<=8?{cols:4,fs:24}:n<=10?{cols:5,fs:22}:{cols:5,fs:18}}
 function dPool(){return S.names.filter(x=>x.d&&!(S.settings.skipPicked&&S.picked.includes(x.id)))}
@@ -669,12 +673,14 @@ function renderDare(){
     P.innerHTML=Array.from({length:n},()=>`<div class="chip-p idle">?</div>`).join("");
     const t=$("#dareText");t.classList.remove("reeling");t.style.fontSize="34px";
     const pl=dPool().length,dl=S.dares.filter(x=>!x.used).length;
-    t.textContent=`Press DRAW to pick ${Math.min(n,Math.max(pl,1))} player${n>1?"s":""} and one challenge.`;
+    t.textContent=`Press DRAW to pick ${Math.min(n,Math.max(pl,1))} player${n>1?"s":""}. Then reveal their challenge.`;
     $("#dareAnswer").hidden=true;
     $("#playersLabel").textContent=`${pl} IN THE POOL · ${dl} CHALLENGES LEFT`;
   }
-  $("#barIdle").hidden=DR.phase==="result";$("#barResult").hidden=DR.phase!=="result";
-  $("#drawBtn").disabled=DR.phase==="drawing";$("#nMinus").disabled=$("#nPlus").disabled=DR.phase==="drawing";
+  const bar=DR.phase==="result"?"result":(DR.phase==="picked"||(DR.phase==="drawing"&&DR.step===2))?"picked":"idle";
+  $("#barIdle").hidden=bar!=="idle";$("#barPicked").hidden=bar!=="picked";$("#barResult").hidden=bar!=="result";
+  const busy=DR.phase==="drawing";
+  $("#drawBtn").disabled=busy;$("#nMinus").disabled=$("#nPlus").disabled=busy;$("#revealDare").disabled=busy;$("#redrawPlayers").disabled=busy;
 }
 function clearDrTimers(){DR.timers.forEach(t=>{clearTimeout(t);clearInterval(t)});DR.timers=[]}
 function drawDare(){
@@ -683,37 +689,49 @@ function drawDare(){
   const pool=dPool(),dp=S.dares.filter(x=>!x.used);
   if(!pool.length){toast(S.settings.skipPicked&&S.picked.length?"Everyone has been drawn. Press Reset drawn players in Settings.":"No names are in the Dare Draw pool. Add names first.");return}
   if(!dp.length){toast("No dares left in the pool. Add more or restore used ones.");return}
+  clearDrTimers();
   const n=Math.min(clamp(S.settings.n,1,20),pool.length);if(n<S.settings.n)toast(`Only ${n} player${n>1?"s":""} available.`);
-  DR.players=sample(pool,n);DR.dare=dp[randInt(dp.length)];DR.phase="drawing";DR.rev=false;
+  DR.players=sample(pool,n);DR.dare=null;DR.phase="drawing";DR.step=1;
   const {cols,fs}=playerSize(n);const P=$("#players");P.style.setProperty("--cols",cols);P.style.fontSize=fs+"px";P.style.setProperty("--pfs",fs+"px");
   P.innerHTML=DR.players.map(()=>`<div class="chip-p">&nbsp;</div>`).join("");
   const chips=$$(".chip-p",P),locked=new Array(n).fill(false);
-  const t=$("#dareText");t.classList.add("reeling");t.style.fontSize="34px";t.textContent="…";$("#dareAnswer").hidden=true;
-  $("#playersLabel").textContent="DRAWING…";renderDare();Audio_.duck(true);sfx.whoosh();
+  const t=$("#dareText");t.classList.add("reeling");t.style.fontSize="30px";t.textContent="Picking players\u2026";$("#dareAnswer").hidden=true;
+  $("#playersLabel").textContent="DRAWING\u2026";renderDare();Audio_.duck(true);sfx.whoosh();
   const allNames=pool.map(x=>x.n);
   const iv=setInterval(()=>{chips.forEach((c,i)=>{if(!locked[i])c.textContent=allNames[randInt(allNames.length)]});if(randInt(3)===0)sfx.shuffle()},75);DR.timers.push(iv);
   const gap=Math.min(380,2200/n);
   DR.players.forEach((p,i)=>{DR.timers.push(setTimeout(()=>{locked[i]=true;chips[i].textContent=p.n;chips[i].classList.add("locked");sfx.lock()},1100+i*gap))});
-  const tDare=1100+n*gap+450;
   DR.timers.push(setTimeout(()=>{
     clearInterval(iv);
-    const dv=setInterval(()=>{const d=dp[randInt(dp.length)];t.style.fontSize="30px";t.textContent=d.t.length>90?d.t.slice(0,88)+"…":d.t;sfx.shuffle()},90);DR.timers.push(dv);
-    DR.timers.push(setTimeout(()=>{clearInterval(dv);showDare()},1250));
-  },tDare));
+    DR.players.forEach(p=>{if(!S.picked.includes(p.id))S.picked.push(p.id)});save();
+    DR.phase="picked";sfx.win();Conf.burst();kickLoop();
+    t.classList.add("reeling");t.style.fontSize="30px";t.textContent="Players chosen. Press REVEAL DARE for the challenge.";
+    $("#playersLabel").textContent=n>1?"YOUR PLAYERS":"YOUR PLAYER";
+    renderDare();
+  },1100+n*gap+400));
+}
+function revealDare(){
+  if(S.mode!=="dare"||DR.phase!=="picked")return;
+  const dp=S.dares.filter(x=>!x.used);
+  if(!dp.length){toast("No dares left in the pool. Add more or restore used ones.");return}
+  DR.dare=dp[randInt(dp.length)];DR.phase="drawing";DR.step=2;renderDare();sfx.whoosh();
+  const t=$("#dareText");t.classList.add("reeling");
+  const dv=setInterval(()=>{const d=dp[randInt(dp.length)];t.style.fontSize="30px";t.textContent=d.t.length>90?d.t.slice(0,88)+"\u2026":d.t;sfx.shuffle()},90);DR.timers.push(dv);
+  DR.timers.push(setTimeout(()=>{clearInterval(dv);showDare()},1500));
 }
 function showDare(){
   const d=DR.dare,t=$("#dareText");t.classList.remove("reeling");t.style.fontSize=dareFont(d.t.length)+"px";t.textContent=d.t;
   const ans=$("#dareAnswer");ans.hidden=true;ans.textContent=d.a||"";
   $("#revealBtn").hidden=!d.a;$("#revealBtn").textContent="REVEAL ANSWER";
-  $("#playersLabel").textContent=DR.players.length>1?"YOUR PLAYERS":"YOUR PLAYER";
-  DR.players.forEach(p=>{if(!S.picked.includes(p.id))S.picked.push(p.id)});save();
   DR.phase="result";sfx.win();Conf.burst();kickLoop();renderDare();
 }
 function endDare(removeIt){
   if(DR.dare&&removeIt){const d=S.dares.find(x=>x.id===DR.dare.id);if(d)d.used=true}
-  DR.phase="idle";DR.dare=null;DR.players=[];Audio_.duck(false);sfx.click();changed("dares");renderDare();
+  DR.phase="idle";DR.step=0;DR.dare=null;DR.players=[];Audio_.duck(false);sfx.click();changed("dares");renderDare();
 }
 $("#drawBtn").addEventListener("click",drawDare);
+$("#redrawPlayers").addEventListener("click",()=>{if(DR.phase!=="picked")return;DR.phase="idle";drawDare()});
+$("#revealDare").addEventListener("click",revealDare);
 $("#nMinus").addEventListener("click",()=>{S.settings.n=clamp(S.settings.n-1,1,20);$("#setN").value=S.settings.n;save();renderDare()});
 $("#nPlus").addEventListener("click",()=>{S.settings.n=clamp(S.settings.n+1,1,20);$("#setN").value=S.settings.n;save();renderDare()});
 $("#keepDare").addEventListener("click",()=>endDare(false));
@@ -778,7 +796,7 @@ addEventListener("keydown",e=>{
   if(tag==="input"||tag==="textarea"||tag==="select"||e.ctrlKey||e.metaKey||e.altKey)return;
   if(!$("#winnerModal").hidden){if(e.key==="Escape"){resolveWinner("keep")}return}
   const k=e.key.toLowerCase();
-  if(k===" "||k==="enter"){if(tag==="button")return;e.preventDefault();S.mode==="wheel"?spin():(DR.phase==="idle"&&drawDare())}
+  if(k===" "||k==="enter"){if(tag==="button")return;e.preventDefault();S.mode==="wheel"?spin():(DR.phase==="idle"?drawDare():DR.phase==="picked"&&revealDare())}
   else if(k==="1")setMode("wheel");else if(k==="2")setMode("dare");
   else if(k==="t")Timer.toggle();else if(k==="m")setMusic(!S.settings.music);else if(k==="s")setSfx(!S.settings.sfx);
   else if(k==="h")togglePanel();else if(k==="f")fullscreen();
