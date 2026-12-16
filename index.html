@@ -124,6 +124,25 @@ button{font-family:inherit;cursor:pointer}
 #winnerCard .opts{display:flex;flex-direction:column;gap:9px}
 #winnerCard .sbtn{font-size:22px;padding:12px 18px 9px;width:100%}
 #confetti{position:absolute;inset:0;z-index:7;pointer-events:none}
+#stage.timerOn #winnerModal{bottom:72px}
+#winnerCard{max-height:100%;overflow:auto}
+#winnerCard.step2{padding:22px 28px 20px}
+#winnerCard.step2 #wName{margin:8px 0 12px}
+#wDareBox{background:#fff;color:var(--purple);border-radius:14px;padding:14px 18px;display:flex;flex-direction:column;gap:8px;align-items:center}
+#wDareBox .dlabel{font-weight:700;font-size:11px;letter-spacing:.18em}
+#wDareText{font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+#wDareText.reeling{opacity:.45}
+#wDareAnswer{font-weight:600;font-size:18px;border-top:2px solid var(--purple);padding-top:8px;width:100%}
+#wChoices{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+#wChoices .q{margin:4px 0 0;font-size:14px}
+#winnerCard .opts.orow{flex-direction:row;flex-wrap:wrap;justify-content:center}
+#winnerCard .sbtn.sm{font-size:17px;padding:10px 14px 8px;width:auto;flex:1 1 auto}
+#winnerCard .sbtn.sm[aria-pressed="true"]{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
+#winnerCard .uRow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#winnerCard .uRow .sbtn{border-color:var(--purple);color:var(--purple)}
+.dview{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.dview button{border:1px solid var(--line);background:transparent;color:#ffffffc0;border-radius:8px;font-weight:700;font-size:11px;letter-spacing:.05em;padding:9px 6px}
+.dview button[aria-pressed="true"]{background:#fff;color:var(--purple);border-color:#fff}
 
 /* ---------- Operator panel ---------- */
 #panel{position:absolute;top:0;right:0;bottom:0;width:min(400px,100vw);background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;z-index:20;transition:transform .25s ease}
@@ -263,11 +282,28 @@ button:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
         <div id="winnerCard" role="dialog" aria-modal="true" aria-labelledby="wName">
           <div class="eyebrow">THE NEXT CONTESTANT IS</div>
           <div id="wName"></div>
-          <div class="q">Remove this name?</div>
-          <div class="opts">
-            <button class="sbtn solid" data-win="wheel">REMOVE FROM WHEEL</button>
-            <button class="sbtn dark" data-win="both">REMOVE FROM WHEEL AND DARE DRAW</button>
-            <button class="sbtn" data-win="keep">KEEP ON WHEEL</button>
+          <div class="opts" id="wStep1"><button class="sbtn yellow" id="wReveal">REVEAL DARE</button></div>
+          <div id="wDareBox" hidden>
+            <div class="dlabel">THE DARE</div>
+            <div id="wDareText"></div>
+            <div id="wDareAnswer" hidden></div>
+            <div class="uRow" id="wUtil" hidden>
+              <button class="sbtn sm" id="wAnsBtn" hidden>REVEAL ANSWER</button>
+              <button class="sbtn sm" id="wTimer">START TIMER</button>
+            </div>
+          </div>
+          <div id="wChoices" hidden>
+            <div class="q" id="wQd">Remove this dare?</div>
+            <div class="opts orow" id="wRowD">
+              <button class="sbtn sm" data-wd="keep" aria-pressed="false">KEEP DARE</button>
+              <button class="sbtn sm" data-wd="remove" aria-pressed="false">REMOVE DARE</button>
+            </div>
+            <div class="q">Remove this name?</div>
+            <div class="opts orow">
+              <button class="sbtn sm" data-win="keep" aria-pressed="false">KEEP ON WHEEL</button>
+              <button class="sbtn sm" data-win="wheel" aria-pressed="false">REMOVE FROM WHEEL</button>
+              <button class="sbtn sm" data-win="both" aria-pressed="false">REMOVE FROM WHEEL AND DARE DRAW</button>
+            </div>
           </div>
         </div>
       </div>
@@ -330,6 +366,11 @@ button:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
       </section>
 
       <section class="pSec" id="tab-dares">
+        <div class="dview" id="dview" role="group" aria-label="Which dare list">
+          <button data-dv="group" aria-pressed="true">GROUP DARES</button>
+          <button data-dv="indiv" aria-pressed="false">INDIVIDUAL DARES</button>
+        </div>
+        <p class="hint" id="dviewHint"></p>
         <div class="sample" id="daresSample" hidden><span>Sample dares and riddles are loaded so you can try Dare Draw.</span><button class="pbtn alt" data-act="clearSampleDares">Clear samples</button></div>
         <div>
           <label for="dareIn">Add a dare, riddle or quiz</label>
@@ -393,7 +434,7 @@ button:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
       </section>
 
       <section class="pSec" id="tab-files">
-        <p class="hint">Keep <b>names.csv</b> and <b>dares.csv</b> in the same folder as this page. Connect that folder once and the game reads both files, then picks up each change you save.</p>
+        <p class="hint">Keep <b>names.csv</b>, <b>dares-individual.csv</b> and <b>dares-group.csv</b> in the same folder as this page. Connect that folder once and the game reads all three files, then picks up each change you save.</p>
         <div class="fbox" id="filesStatus"></div>
         <div class="btnRow">
           <button class="pbtn" id="btnChoose">Connect folder</button>
@@ -403,14 +444,14 @@ button:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
         </div>
         <div class="sep"></div>
         <div class="lbl">Or load the two files by hand</div>
-        <p class="hint">Works in any browser. It reads the files once, so repeat after each change. Select both files together.</p>
-        <div class="btnRow"><button class="pbtn alt" id="btnManual">Choose names and dares files</button></div>
+        <p class="hint">Works in any browser. It reads the files once, so repeat after each change. Select all three files together.</p>
+        <div class="btnRow"><button class="pbtn alt" id="btnManual">Choose the three files</button></div>
         <input type="file" id="fileManual" multiple accept=".csv,.xlsx" hidden>
         <div class="sep"></div>
         <div class="lbl">File format</div>
         <p class="hint"><b>names.csv</b>: one name per row in column A, with the header <b>Name</b>.</p>
-        <p class="hint"><b>dares.csv</b>: column A holds the dare, riddle or quiz. Column B holds the optional answer. Headers are <b>Dare</b> and <b>Answer</b>.</p>
-        <p class="hint">Excel files named names.xlsx and dares.xlsx work too (first sheet). Save and close the file in Excel so the game can read it.</p>
+        <p class="hint"><b>dares-individual.csv</b> feeds the wheel (one person, one dare). <b>dares-group.csv</b> feeds Dare Draw (one dare shared by the players). In both, column A holds the dare, riddle or quiz and column B holds the optional answer. Headers are <b>Dare</b> and <b>Answer</b>.</p>
+        <p class="hint">Excel files with the same names (names.xlsx, dares-individual.xlsx, dares-group.xlsx) work too (first sheet). Save and close the file in Excel so the game can read it.</p>
         <p class="hint">Chrome and Edge do not let you connect Desktop, Documents or Downloads themselves. Put this page and both files in a new folder, such as <b>CXWheel</b>, and connect that folder.</p>
       </section>
     </div>
@@ -463,8 +504,9 @@ const SAMPLE_DARES=[
 ];
 function sampleNames(){const out=[];for(let i=0;i<100;i++){const f=i%10,k=Math.floor(i/10);out.push({id:uid(),n:FIRST[f]+" "+LAST[(k+7*f)%10],w:true,d:true,s:true})}return out}
 function sampleDaresList(){return SAMPLE_DARES.map(t=>{const [q,a]=t.split(" || ");return{id:uid(),t:q,a:a||"",used:false,s:true}})}
-function freshState(){return{mode:"wheel",dareMode:"players",names:[],dares:[],winners:[],picked:[],settings:{...DEF_SETTINGS}}}
+function freshState(){return{mode:"wheel",dareMode:"players",names:[],dares:[],idares:[],winners:[],picked:[],settings:{...DEF_SETTINGS}}}
 let S;
+let dview="group";const DK=()=>dview==="indiv"?"idares":"dares";
 /* Only settings are remembered. Names and dares are never stored: they come from names.csv and dares.csv each time the page opens. */
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);S={...freshState(),mode:o.mode==="dare"?"dare":"wheel",dareMode:o.dareMode==="only"?"only":"players",settings:{...DEF_SETTINGS,...(o.settings||{})}}}}catch(e){}
 if(!S)S=freshState();
@@ -566,8 +608,8 @@ function addNames(list){
   changed("names");return{added,dups};
 }
 function addDares(list){
-  for(const line of list){const [t,...r]=line.split("||");const q=t.trim();if(!q)continue;S.dares.push({id:uid(),t:q,a:r.join("||").trim(),used:false,s:false})}
-  changed("dares");return list.length;
+  for(const line of list){const [t,...r]=line.split("||");const q=t.trim();if(!q)continue;S[DK()].push({id:uid(),t:q,a:r.join("||").trim(),used:false,s:false})}
+  changed(DK());return list.length;
 }
 function readFile(file,cb){const r=new FileReader();r.onload=()=>cb(String(r.result||""));r.readAsText(file)}
 
@@ -663,21 +705,57 @@ function spin(){
   WH.spinning=true;$("#hub").disabled=true;$("#hub").textContent="…";sfx.whoosh();kickLoop();
 }
 function fitName(el,text,max,min,k){el.textContent=text;el.style.fontSize=clamp(Math.floor(k/Math.max(6,text.length)),min,max)+"px"}
+const WD={phase:"name",dare:null,choice:{dare:null,name:null},timers:[]};
+function wDareFont(len){return len>170?20:len>110?24:len>60?28:34}
 function endSpin(){
   $("#hub").textContent="SPIN";$("#hub").disabled=false;
   const w=WH.items[WH.winIdx];WH.winner=w;
+  WD.phase="name";WD.dare=null;WD.choice={dare:null,name:null};WD.timers.forEach(clearInterval);WD.timers=[];
   fitName($("#wName"),w.n,120,34,1300);
+  $("#winnerCard").classList.remove("step2");$("#wStep1").hidden=false;$("#wDareBox").hidden=true;$("#wChoices").hidden=true;$("#wUtil").hidden=true;
+  $$("#winnerCard [aria-pressed]").forEach(b=>b.setAttribute("aria-pressed","false"));
   $("#winnerModal").hidden=false;sfx.win();Audio_.duck(true);Conf.burst();kickLoop();
-  setTimeout(()=>$("[data-win=keep]").focus(),50);
+  setTimeout(()=>$("#wReveal").focus(),50);
 }
-function resolveWinner(action){
+function revealWheelDare(){
+  if(WD.phase!=="name")return;
+  const pool=S.idares.filter(x=>!x.used);
+  WD.phase="reeling";$("#wStep1").hidden=true;$("#winnerCard").classList.add("step2");
+  fitName($("#wName"),WH.winner.n,56,30,700);
+  $("#wDareBox").hidden=false;$("#wDareAnswer").hidden=true;$("#wUtil").hidden=true;$("#wChoices").hidden=true;
+  const t=$("#wDareText");
+  if(!pool.length){
+    WD.dare=null;t.classList.remove("reeling");t.style.fontSize="22px";t.textContent="There are no individual dares left in the pool.";
+    WD.phase="dare";WD.choice.dare="none";$("#wRowD").hidden=true;$("#wQd").hidden=true;$("#wChoices").hidden=false;$("#wUtil").hidden=false;$("#wAnsBtn").hidden=true;return;
+  }
+  WD.dare=pool[randInt(pool.length)];sfx.whoosh();t.classList.add("reeling");
+  const iv=setInterval(()=>{const d=pool[randInt(pool.length)];t.style.fontSize="24px";t.textContent=d.t.length>80?d.t.slice(0,78)+"…":d.t;sfx.shuffle()},90);WD.timers.push(iv);
+  setTimeout(()=>{
+    clearInterval(iv);const d=WD.dare;t.classList.remove("reeling");t.style.fontSize=wDareFont(d.t.length)+"px";t.textContent=d.t;
+    const ans=$("#wDareAnswer");ans.hidden=true;ans.textContent=d.a||"";$("#wAnsBtn").hidden=!d.a;$("#wAnsBtn").textContent="REVEAL ANSWER";
+    $("#wRowD").hidden=false;$("#wQd").hidden=false;$("#wUtil").hidden=false;$("#wChoices").hidden=false;
+    WD.phase="dare";sfx.reveal();Conf.burst();kickLoop();
+  },1500);
+}
+function markChoices(){
+  $$("[data-wd]").forEach(b=>b.setAttribute("aria-pressed",WD.choice.dare===b.dataset.wd));
+  $$("[data-win]").forEach(b=>b.setAttribute("aria-pressed",WD.choice.name===b.dataset.win));
+}
+function maybeFinish(){if(WD.choice.name&&WD.choice.dare)setTimeout(()=>{if(!$("#winnerModal").hidden)resolveWinner(WD.choice.name,WD.choice.dare)},300)}
+function resolveWinner(action,dareAction){
   const w=WH.winner;$("#winnerModal").hidden=true;Audio_.duck(false);if(!w)return;
   const item=S.names.find(x=>x.id===w.id);
   if(item){if(action==="wheel"||action==="both")item.w=false;if(action==="both")item.d=false}
-  S.winners.push({id:uid(),name:w.n,nid:w.id,ts:Date.now(),action});
-  WH.winner=null;sfx.click();changed("names","winners");
+  let dareText="";
+  if(WD.dare){dareText=WD.dare.t;if(dareAction==="remove"){const d=S.idares.find(x=>x.id===WD.dare.id);if(d)d.used=true}}
+  S.winners.push({id:uid(),name:w.n,nid:w.id,ts:Date.now(),action,dare:dareText});
+  WH.winner=null;WD.phase="name";WD.dare=null;sfx.click();changed("names","winners","idares");
 }
-$$("[data-win]").forEach(b=>b.addEventListener("click",()=>resolveWinner(b.dataset.win)));
+$("#wReveal").addEventListener("click",revealWheelDare);
+$$("[data-wd]").forEach(b=>b.addEventListener("click",()=>{if(WD.phase!=="dare")return;WD.choice.dare=b.dataset.wd;markChoices();maybeFinish()}));
+$$("[data-win]").forEach(b=>b.addEventListener("click",()=>{if(WD.phase!=="dare")return;WD.choice.name=b.dataset.win;markChoices();maybeFinish()}));
+$("#wAnsBtn").addEventListener("click",()=>{const a=$("#wDareAnswer");if(a.hidden){a.hidden=false;$("#wAnsBtn").textContent="HIDE ANSWER";sfx.reveal()}else{a.hidden=true;$("#wAnsBtn").textContent="REVEAL ANSWER"}});
+$("#wTimer").addEventListener("click",()=>{Timer.show(true);Timer.start()});
 $("#hub").addEventListener("click",spin);
 wc.addEventListener("click",spin);
 
@@ -813,7 +891,7 @@ const Timer=(()=>{
   function pause(){running=false;clearInterval(iv);iv=0;left=Math.max(0,end-Date.now());paint()}
   function set(sec){sec=clamp(Math.round(sec),1,5999);total=left=sec*1000;running=false;clearInterval(iv);iv=0;S.settings.timerSec=sec;save();bar.classList.remove("done","low");paint()}
   function reset(){running=false;clearInterval(iv);iv=0;left=total;bar.classList.remove("done","low");paint()}
-  function show(on){bar.hidden=!on;$("#fTimer").setAttribute("aria-pressed",on);if(!on)reset();requestAnimationFrame(buildWheel)}
+  function show(on){bar.hidden=!on;stage.classList.toggle("timerOn",on);$("#fTimer").setAttribute("aria-pressed",on);if(!on)reset();requestAnimationFrame(buildWheel)}
   $("#tPresets").addEventListener("click",e=>{const b=e.target.closest("button");if(b)set(+b.dataset.s)});
   $("#tCustom").addEventListener("keydown",e=>{if(e.key==="Enter"){const v=e.target.value.trim();let s=NaN;if(v.includes(":")){const [m,x]=v.split(":");s=(+m)*60+(+x||0)}else s=+v;if(s>0){set(s);e.target.value="";e.target.blur()}else toast("Type seconds (90) or minutes and seconds (1:30).")}e.stopPropagation()});
   $("#tStart").addEventListener("click",start);$("#tReset").addEventListener("click",reset);$("#tClose").addEventListener("click",()=>show(false));
@@ -846,7 +924,7 @@ $("#fTimer").addEventListener("click",()=>Timer.toggle());
 addEventListener("keydown",e=>{
   const tag=(e.target.tagName||"").toLowerCase();
   if(tag==="input"||tag==="textarea"||tag==="select"||e.ctrlKey||e.metaKey||e.altKey)return;
-  if(!$("#winnerModal").hidden){if(e.key==="Escape"){resolveWinner("keep")}return}
+  if(!$("#winnerModal").hidden){if(e.key==="Escape"&&WD.phase!=="reeling"){resolveWinner("keep","keep")}return}
   const k=e.key.toLowerCase();
   if(k===" "||k==="enter"){if(tag==="button")return;e.preventDefault();S.mode==="wheel"?spin():(DR.phase==="idle"?drawDare():DR.phase==="picked"&&revealDare())}
   else if(k==="1")setMode("wheel");else if(k==="2")setMode("dare");
@@ -858,7 +936,7 @@ addEventListener("keydown",e=>{
 function changed(...what){
   save();
   if(what.includes("names")){WH.dirty=true;if(!WH.spinning)buildWheel();renderNames()}
-  if(what.includes("dares"))renderDares();
+  if(what.includes("dares")||what.includes("idares"))renderDares();
   if(what.includes("winners"))renderWinners();
   if(S.mode==="dare"&&DR.phase==="idle")renderDare();
 }
@@ -872,17 +950,20 @@ function renderNames(){
   if(S.mode==="wheel")$("#metaCount").textContent=w;
 }
 function renderDares(){
-  const act=S.dares.filter(x=>!x.used),used=S.dares.filter(x=>x.used);
-  $("#sdA").textContent=act.length;$("#sdU").textContent=used.length;$("#daresSample").hidden=!S.dares.some(x=>x.s);
+  const L_=S[DK()],act=L_.filter(x=>!x.used),used=L_.filter(x=>x.used);
+  $$("#dview button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.dv===dview));
+  $("#dviewHint").textContent=dview==="indiv"?"Individual dares are used by the wheel. One person gets one dare.":"Group dares are used by Dare Draw. One dare is shared by all the players.";
+  $("#sdA").textContent=act.length;$("#sdU").textContent=used.length;$("#daresSample").hidden=!L_.some(x=>x.s);
   const raw=x=>x.t+(x.a?" || "+x.a:"");
-  $("#dareList").innerHTML=act.length?act.map(x=>`<li class="row" data-id="${x.id}"><textarea rows="2" aria-label="Edit dare">${esc(raw(x))}</textarea><button class="xb" data-act="useDare" title="Move to used">✓</button><button class="xb" data-act="delDare" aria-label="Delete">×</button></li>`).join(""):`<li class="empty">${S.dares.length?"The pool is empty. Restore used items or add new ones.":"No dares yet. Add your first dare, riddle or quiz above."}</li>`;
+  $("#dareList").innerHTML=act.length?act.map(x=>`<li class="row" data-id="${x.id}"><textarea rows="2" aria-label="Edit dare">${esc(raw(x))}</textarea><button class="xb" data-act="useDare" title="Move to used">✓</button><button class="xb" data-act="delDare" aria-label="Delete">×</button></li>`).join(""):`<li class="empty">${L_.length?"The pool is empty. Restore used items or add new ones.":"No dares yet. Add your first dare, riddle or quiz above."}</li>`;
   $("#usedLbl").hidden=!used.length;
   $("#usedList").innerHTML=used.map(x=>`<li class="row dim" data-id="${x.id}"><span class="nm">${esc(x.t)}</span><button class="tg" data-act="restoreDare">RESTORE</button><button class="xb" data-act="delDare" aria-label="Delete">×</button></li>`).join("");
 }
 function renderWinners(){
   const L={keep:"kept on wheel",wheel:"removed from wheel",both:"removed from wheel and Dare Draw"};
-  $("#winList").innerHTML=S.winners.length?[...S.winners].reverse().map(x=>{const n=S.names.find(y=>y.id===x.nid);const can=n&&!n.w;return`<li class="row" data-id="${x.id}"><span class="nm">${esc(x.name)}<span class="sub">${new Date(x.ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})} · ${L[x.action]||""}</span></span>${can?`<button class="tg" data-act="backToWheel" data-nid="${x.nid}">RESTORE</button>`:""}</li>`}).join(""):`<li class="empty">No winners yet. Spin the wheel to start.</li>`;
+  $("#winList").innerHTML=S.winners.length?[...S.winners].reverse().map(x=>{const n=S.names.find(y=>y.id===x.nid);const can=n&&!n.w;return`<li class="row" data-id="${x.id}"><span class="nm">${esc(x.name)}<span class="sub">${new Date(x.ts).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})} · ${L[x.action]||""}${x.dare?" - Dare: "+esc(x.dare):""}</span></span>${can?`<button class="tg" data-act="backToWheel" data-nid="${x.nid}">RESTORE</button>`:""}</li>`}).join(""):`<li class="empty">No winners yet. Spin the wheel to start.</li>`;
 }
+$$("#dview button").forEach(b=>b.addEventListener("click",()=>{dview=b.dataset.dv;renderDares()}));
 /* add inputs */
 function addOneName(){const el=$("#nameIn"),list=parseNames(el.value);if(!list.length)return;const r=addNames(list);el.value="";el.focus();if(r.dups)toast(`${r.added} added. ${r.dups} duplicate${r.dups>1?"s":""} skipped.`)}
 $("#nameAdd").addEventListener("click",addOneName);
@@ -920,21 +1001,21 @@ $("#panel").addEventListener("click",e=>{
   else if(act==="restoreNames"){S.names.forEach(n=>{n.w=true;n.d=true});changed("names");toast("All names restored.")}
   else if(act==="clearNames")twoStep(b,"cn","Press again to clear",()=>{S.names=[];changed("names")});
   else if(act==="clearSampleNames"){S.names=S.names.filter(n=>!n.s);changed("names")}
-  else if(act==="useDare"){const x=S.dares.find(n=>n.id===id);if(x){x.used=true;changed("dares")}}
-  else if(act==="restoreDare"){const x=S.dares.find(n=>n.id===id);if(x){x.used=false;changed("dares")}}
-  else if(act==="delDare"){S.dares=S.dares.filter(n=>n.id!==id);changed("dares")}
-  else if(act==="restoreDares"){S.dares.forEach(n=>n.used=false);changed("dares")}
-  else if(act==="clearDares")twoStep(b,"cd","Press again to clear",()=>{S.dares=[];changed("dares")});
-  else if(act==="clearSampleDares"){S.dares=S.dares.filter(n=>!n.s);changed("dares")}
+  else if(act==="useDare"){const x=S[DK()].find(n=>n.id===id);if(x){x.used=true;changed(DK())}}
+  else if(act==="restoreDare"){const x=S[DK()].find(n=>n.id===id);if(x){x.used=false;changed(DK())}}
+  else if(act==="delDare"){S[DK()]=S[DK()].filter(n=>n.id!==id);changed(DK())}
+  else if(act==="restoreDares"){S[DK()].forEach(n=>n.used=false);changed(DK())}
+  else if(act==="clearDares")twoStep(b,"cd","Press again to clear",()=>{S[DK()]=[];changed(DK())});
+  else if(act==="clearSampleDares"){S[DK()]=S[DK()].filter(n=>!n.s);changed(DK())}
   else if(act==="backToWheel"){const x=S.names.find(n=>n.id===b.dataset.nid);if(x){x.w=true;changed("names","winners")}}
   else if(act==="clearWinners"){S.winners=[];changed("winners")}
-  else if(act==="resetAll")twoStep(b,"ra","Press again to reset everything",()=>{S=freshState();S.names=[];S.dares=[];applySettingsUI();changed("names","dares","winners");fitStage();Audio_.applyVol();toast("Everything was reset.")});
+  else if(act==="resetAll")twoStep(b,"ra","Press again to reset everything",()=>{S=freshState();S.names=[];S.dares=[];S.idares=[];applySettingsUI();changed("names","dares","winners");fitStage();Audio_.applyVol();toast("Everything was reset.")});
 });
 $("#dareList").addEventListener("change",e=>{
-  const ta=e.target.closest("textarea");if(!ta)return;const id=ta.closest("li").dataset.id,x=S.dares.find(n=>n.id===id);if(!x)return;
+  const ta=e.target.closest("textarea");if(!ta)return;const id=ta.closest("li").dataset.id,x=S[DK()].find(n=>n.id===id);if(!x)return;
   const [t,...r]=ta.value.split("||");const q=t.trim();
-  if(!q){S.dares=S.dares.filter(n=>n.id!==id)}else{x.t=q;x.a=r.join("||").trim();x.s=false}
-  changed("dares");
+  if(!q){S[DK()]=S[DK()].filter(n=>n.id!==id)}else{x.t=q;x.a=r.join("||").trim();x.s=false}
+  changed(DK());
 });
 /* settings */
 function applySettingsUI(){
@@ -953,10 +1034,10 @@ bind("#setSkip",()=>{S.settings.skipPicked=$("#setSkip").checked;renderDare()});
 $("#setScreen").addEventListener("change",()=>{S.settings.screen=$("#setScreen").value;$("#customSize").hidden=S.settings.screen!=="custom";save();fitStage()});
 bind("#setCW",()=>{S.settings.cw=+$("#setCW").value;fitStage()});bind("#setCH",()=>{S.settings.ch=+$("#setCH").value;fitStage()});
 $("#resetPicked").addEventListener("click",()=>{S.picked=[];save();renderDare();toast("Drawn players reset.")});
-$("#backupMake").addEventListener("click",()=>{$("#backupText").value=JSON.stringify({names:S.names,dares:S.dares,winners:S.winners,settings:S.settings});$("#backupText").select()});
+$("#backupMake").addEventListener("click",()=>{$("#backupText").value=JSON.stringify({names:S.names,dares:S.dares,idares:S.idares,winners:S.winners,settings:S.settings});$("#backupText").select()});
 $("#backupCopy").addEventListener("click",()=>{const t=$("#backupText");if(!t.value)$("#backupMake").click();t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast("Backup copied."),()=>{document.execCommand&&document.execCommand("copy");toast("Press Ctrl+C to copy the selected text.")})});
 $("#backupRestore").addEventListener("click",()=>{
-  try{const o=JSON.parse($("#backupText").value);if(!Array.isArray(o.names)||!Array.isArray(o.dares))throw 0;S.names=o.names;S.dares=o.dares;S.winners=o.winners||[];S.settings={...DEF_SETTINGS,...(o.settings||{})};applySettingsUI();changed("names","dares","winners");fitStage();Audio_.applyVol();toast("Backup restored.")}catch(e){toast("That text is not a valid backup.")}
+  try{const o=JSON.parse($("#backupText").value);if(!Array.isArray(o.names)||!Array.isArray(o.dares))throw 0;S.names=o.names;S.dares=o.dares;S.idares=Array.isArray(o.idares)?o.idares:[];S.winners=o.winners||[];S.settings={...DEF_SETTINGS,...(o.settings||{})};applySettingsUI();changed("names","dares","winners");fitStage();Audio_.applyVol();toast("Backup restored.")}catch(e){toast("That text is not a valid backup.")}
 });
 
 
@@ -1020,7 +1101,7 @@ function rowsToDares(rows){
   if(r.length&&/^(dares?|questions?|riddles?|challenges?|prompts?|text)$/i.test(r[0][0]||""))r.shift();
   return r.map(x=>{let t=(x[0]||"").replace(/\s+/g," ").trim(),a=(x[1]||"").trim();if(t.includes("||")){const [q,...z]=t.split("||");t=q.trim();if(!a)a=z.join("||").trim()}return{t,a}}).filter(x=>x.t);
 }
-function addDareItems(items){items.forEach(x=>S.dares.push({id:uid(),t:x.t,a:x.a||"",used:false,s:false}));changed("dares");return items.length}
+function addDareItems(items){items.forEach(x=>S[DK()].push({id:uid(),t:x.t,a:x.a||"",used:false,s:false}));changed(DK());return items.length}
 function mergeNames(list){
   const pool=new Map();S.names.forEach(x=>{if(x.f){const k=x.n.toLowerCase();if(!pool.has(k))pool.set(k,[]);pool.get(k).push(x)}});
   const keep=new Set(),seen=new Set();let added=0;
@@ -1036,38 +1117,40 @@ function mergeNames(list){
   const before=S.names.length;S.names=S.names.filter(x=>!x.f||keep.has(x));
   return{added,removed:before-S.names.length};
 }
-function mergeDares(items){
-  const pool=new Map();S.dares.forEach(x=>{if(x.f){const k=x.t.toLowerCase();if(!pool.has(k))pool.set(k,[]);pool.get(k).push(x)}});
+function mergeDares(items,key){
+  const pool=new Map();S[key].forEach(x=>{if(x.f){const k=x.t.toLowerCase();if(!pool.has(k))pool.set(k,[]);pool.get(k).push(x)}});
   const keep=new Set(),seen=new Set();let added=0;
   for(const d of items){
     const k=d.t.toLowerCase();if(seen.has(k))continue;seen.add(k);
     let it=null;const a=pool.get(k);
-    if(a&&a.length)it=a.shift();else{it=S.dares.find(x=>!x.f&&x.t.toLowerCase()===k);if(it)it.f=true}
-    if(it)it.a=d.a;else{it={id:uid(),t:d.t,a:d.a,used:false,s:false,f:true};S.dares.push(it);added++}
+    if(a&&a.length)it=a.shift();else{it=S[key].find(x=>!x.f&&x.t.toLowerCase()===k);if(it)it.f=true}
+    if(it)it.a=d.a;else{it={id:uid(),t:d.t,a:d.a,used:false,s:false,f:true};S[key].push(it);added++}
     keep.add(it);
   }
-  const before=S.dares.length;S.dares=S.dares.filter(x=>!x.f||keep.has(x));
-  return{added,removed:before-S.dares.length};
+  const before=S[key].length;S[key]=S[key].filter(x=>!x.f||keep.has(x));
+  return{added,removed:before-S[key].length};
 }
 function kvOpen(){return new Promise((res,rej)=>{const r=indexedDB.open("jwcx-wheel",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function kvGet(k){try{const db=await kvOpen();return await new Promise(res=>{const q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}}
 async function kvSet(k,v){try{const db=await kvOpen();await new Promise((res,rej)=>{const t=db.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){}}
 async function kvDel(k){try{const db=await kvOpen();await new Promise(res=>{const t=db.transaction("kv","readwrite");t.objectStore("kv").delete(k);t.oncomplete=res;t.onerror=res})}catch(e){}}
 const hashStr=t=>{let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return t.length+":"+h};
-const Files={mode:"none",dir:null,pending:false,busy:false,timer:0,last:0,meta:{names:{},dares:{}}};
+const BASE={names:"names",idares:"dares-individual",dares:"dares-group"};
+const LBL={names:"names",idares:"individual dares",dares:"group dares"};
+const Files={mode:"none",dir:null,pending:false,busy:false,timer:0,last:0,meta:{names:{},idares:{},dares:{}}};
 async function pickSource(kind){
   if(Files.mode==="http"){
     for(const ext of ["csv","xlsx"]){
-      let r;try{r=await fetch(kind+"."+ext,{cache:"no-store"})}catch(e){continue}
+      let r;try{r=await fetch(BASE[kind]+"."+ext,{cache:"no-store"})}catch(e){continue}
       if(!r.ok)continue;
-      if(ext==="csv"){const t=await r.text();return{name:kind+".csv",sig:hashStr(t),load:async()=>parseCsv(t)}}
-      const b=await r.arrayBuffer();return{name:kind+".xlsx",sig:"x"+b.byteLength+":"+hashStr(String.fromCharCode(...new Uint8Array(b.slice(0,2000)))),load:()=>parseXlsx(b)};
+      if(ext==="csv"){const t=await r.text();return{name:BASE[kind]+".csv",sig:hashStr(t),load:async()=>parseCsv(t)}}
+      const b=await r.arrayBuffer();return{name:BASE[kind]+".xlsx",sig:"x"+b.byteLength+":"+hashStr(String.fromCharCode(...new Uint8Array(b.slice(0,2000)))),load:()=>parseXlsx(b)};
     }
     return null;
   }
   if(Files.mode==="folder"&&Files.dir){
     for(const ext of ["csv","xlsx"]){
-      let h;try{h=await Files.dir.getFileHandle(kind+"."+ext)}catch(e){if(e&&e.name==="NotAllowedError")throw e;continue}
+      let h;try{h=await Files.dir.getFileHandle(BASE[kind]+"."+ext)}catch(e){if(e&&e.name==="NotAllowedError")throw e;continue}
       const f=await h.getFile();
       return{name:f.name,sig:f.lastModified+":"+f.size,load:()=>fileRows(f)};
     }
@@ -1078,12 +1161,12 @@ function applyRows(kind,rows,quiet){
   if(kind==="names"){
     S.names=S.names.filter(x=>!x.s);const list=rowsToNames(rows),r=mergeNames(list);changed("names");return{count:list.length,...r};
   }
-  S.dares=S.dares.filter(x=>!x.s);const items=rowsToDares(rows),r=mergeDares(items);changed("dares");return{count:items.length,...r};
+  S[kind]=S[kind].filter(x=>!x.s);const items=rowsToDares(rows),r=mergeDares(items,kind);changed(kind);return{count:items.length,...r};
 }
 async function syncFiles(force){
   if(Files.busy)return;Files.busy=true;const done=[];
   try{
-    for(const kind of ["names","dares"]){
+    for(const kind of ["names","idares","dares"]){
       const m=Files.meta[kind];
       try{
         const src=await pickSource(kind);
@@ -1091,7 +1174,7 @@ async function syncFiles(force){
         if(!force&&m.sig===src.sig&&m.status==="ok"){m.checked=Date.now();continue}
         const rows=await src.load(),r=applyRows(kind,rows);
         Object.assign(m,{status:"ok",sig:src.sig,file:src.name,count:r.count,time:Date.now(),checked:Date.now(),error:""});
-        done.push(`${r.count} ${kind}`);
+        done.push(`${r.count} ${LBL[kind]}`);
       }catch(e){
         if(e&&e.name==="NotAllowedError"){Files.pending=true;stopPoll()}
         m.status="error";m.error=(e&&e.message)||"unknown error";
@@ -1120,15 +1203,15 @@ async function reconnect(){
   renderFiles();
 }
 async function disconnectFiles(){
-  stopPoll();await kvDel("dir");Files.dir=null;Files.mode="none";Files.pending=false;Files.meta={names:{},dares:{}};
-  S.names.forEach(x=>x.f=false);S.dares.forEach(x=>x.f=false);save();renderFiles();toast("Disconnected. Your current lists stay as they are.");
+  stopPoll();await kvDel("dir");Files.dir=null;Files.mode="none";Files.pending=false;Files.meta={names:{},idares:{},dares:{}};
+  S.names.forEach(x=>x.f=false);S.dares.forEach(x=>x.f=false);S.idares.forEach(x=>x.f=false);save();renderFiles();toast("Disconnected. Your current lists stay as they are.");
 }
 async function loadManual(list){
   const got=[];
   for(const f of list){
-    const base=f.name.toLowerCase(),kind=base.includes("dare")?"dares":base.includes("name")?"names":null;
-    if(!kind){toast("Name the files names.csv and dares.csv.");continue}
-    try{const r=applyRows(kind,await fileRows(f));Files.meta[kind]={status:"ok",file:f.name,count:r.count,time:Date.now(),checked:Date.now()};got.push(`${r.count} ${kind}`)}
+    const base=f.name.toLowerCase(),kind=base.includes("individual")?"idares":base.includes("group")?"dares":base.includes("name")?"names":null;
+    if(!kind){toast("Name the files names.csv, dares-individual.csv and dares-group.csv.");continue}
+    try{const r=applyRows(kind,await fileRows(f));Files.meta[kind]={status:"ok",file:f.name,count:r.count,time:Date.now(),checked:Date.now()};got.push(`${r.count} ${LBL[kind]}`)}
     catch(e){Files.meta[kind]={status:"error",error:(e&&e.message)||"unknown error"}}
   }
   if(Files.mode==="none")Files.mode="manual";
@@ -1139,17 +1222,17 @@ function renderFiles(){
   const line=(kind,unit)=>{
     const m=Files.meta[kind];let cls="wait",txt="Not loaded yet.";
     if(m.status==="ok"){cls="ok";txt=`<b>${esc(m.file)}</b>: ${m.count} ${unit}. Checked ${tm(m.checked)}.`}
-    else if(m.status==="missing"){cls="bad";txt=`<b>${kind}.csv</b> was not found in this folder.`}
-    else if(m.status==="error"){cls="bad";txt=`Could not read <b>${kind}</b>: ${esc(m.error||"")}. If the file is open in Excel, save and close it, then press Reload now.`}
+    else if(m.status==="missing"){cls="bad";txt=`<b>${BASE[kind]}.csv</b> was not found in this folder.`}
+    else if(m.status==="error"){cls="bad";txt=`Could not read <b>${BASE[kind]}</b>: ${esc(m.error||"")}. If the file is open in Excel, save and close it, then press Reload now.`}
     return`<div class="fline"><span class="dot ${cls}"></span><span>${txt}</span></div>`;
   };
   let head;
   if(Files.mode==="folder"&&Files.pending)head=`<div class="fline"><span class="dot wait"></span><span>Folder <b>${esc(Files.dir&&Files.dir.name||"")}</b> is remembered. Press Reconnect and allow access so the game can read it again.</span></div>`;
   else if(Files.mode==="folder")head=`<div class="fline"><span class="dot ok"></span><span>Connected to folder <b>${esc(Files.dir&&Files.dir.name||"")}</b>. Changes you save appear within a few seconds.</span></div>`;
-  else if(Files.mode==="http")head=`<div class="fline"><span class="dot ok"></span><span>Reading names.csv and dares.csv from the same address as this page. Changes appear within a few seconds.</span></div>`;
+  else if(Files.mode==="http")head=`<div class="fline"><span class="dot ok"></span><span>Reading names.csv, dares-individual.csv and dares-group.csv from the same address as this page. Changes appear within a few seconds.</span></div>`;
   else if(Files.mode==="manual")head=`<div class="fline"><span class="dot wait"></span><span>Files were loaded by hand. Load them again after you change them.</span></div>`;
   else head=`<div class="fline"><span class="dot"></span><span>Not connected. The game uses the names and dares you added here.</span></div>`;
-  $("#filesStatus").innerHTML=head+(Files.mode!=="none"&&!(Files.mode==="folder"&&Files.pending)?line("names","names")+line("dares","dares"):"");
+  $("#filesStatus").innerHTML=head+(Files.mode!=="none"&&!(Files.mode==="folder"&&Files.pending)?line("names","names")+line("idares","individual dares")+line("dares","group dares"):"");
   const folder=Files.mode==="folder",live=folder||Files.mode==="http";
   $("#btnChoose").hidden=Files.mode==="http";$("#btnChoose").textContent=folder?"Choose another folder":"Connect folder";
   $("#btnReconnect").hidden=!(folder&&Files.pending);
@@ -1165,7 +1248,7 @@ async function initFiles(){
   renderFiles();
   if(/^https?:$/.test(location.protocol)){
     Files.mode="http";await syncFiles(true);
-    if(Files.meta.names.status==="missing"&&Files.meta.dares.status==="missing"){Files.mode="none";renderFiles()}else startPoll();
+    if(["names","idares","dares"].every(k=>Files.meta[k].status==="missing")){Files.mode="none";renderFiles()}else startPoll();
     return;
   }
   if(window.showDirectoryPicker){
@@ -1174,7 +1257,7 @@ async function initFiles(){
       Files.dir=dir;Files.mode="folder";let p="prompt";
       try{p=await dir.queryPermission({mode:"read"})}catch(e){}
       if(p==="granted"){await syncFiles(true);startPoll()}
-      else{Files.pending=true;renderFiles();setTab("files");toast("Press Reconnect in the Files tab to load names.csv and dares.csv.")}
+      else{Files.pending=true;renderFiles();setTab("files");toast("Press Reconnect in the Files tab to load your three files.")}
     }
   }
 }
