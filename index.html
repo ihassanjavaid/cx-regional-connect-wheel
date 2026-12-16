@@ -89,6 +89,16 @@ button{font-family:inherit;cursor:pointer}
 .sbtn.yellow{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
 .sbtn:disabled{opacity:.5;cursor:default}
 
+.dmode{flex:none;align-self:center;display:flex;gap:4px;background:rgba(0,0,0,.3);border-radius:999px;padding:4px}
+.dmode button{font-family:var(--font-head);font-size:17px;letter-spacing:.07em;line-height:1;padding:8px 16px 6px;border-radius:999px;border:0;background:transparent;color:#fff}
+.dmode button[aria-pressed="true"]{background:#fff;color:var(--purple)}
+.dmode button:disabled{opacity:.55;cursor:default}
+.pTabs button{font-size:11px;letter-spacing:.03em}
+.fbox{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.45}
+.fbox b{color:#fff}
+.fline{display:flex;gap:8px;align-items:flex-start}
+.dot{flex:none;width:10px;height:10px;border-radius:50%;margin-top:5px;background:var(--grey)}
+.dot.ok{background:#3ddc84}.dot.bad{background:var(--red)}.dot.wait{background:var(--yellow)}
 /* timer */
 #timerBar{flex:none;height:72px;background:var(--ink);display:flex;align-items:center;gap:16px;padding:0 20px;position:relative;z-index:3;border-top:2px solid var(--red)}
 #tDisp{font-family:var(--font-head);font-size:52px;line-height:1;color:var(--red);min-width:112px;padding-top:5px;font-variant-numeric:tabular-nums}
@@ -198,12 +208,16 @@ button:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
             <canvas id="wheelCanvas" aria-label="Wheel of names"></canvas>
             <svg id="pointer" viewBox="0 0 52 46" aria-hidden="true"><path d="M3 23 L44 4 Q50 2 50 9 L50 37 Q50 44 44 42 Z" fill="#241f20" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>
             <button id="hub" aria-label="Spin the wheel">SPIN</button>
-            <div id="wheelEmpty" hidden>ADD NAMES<small>Open the operator panel to add attendees</small></div>
+            <div id="wheelEmpty" hidden>NO NAMES YET<small>Load names.csv from the Files tab in the operator panel</small></div>
             <div id="wheelMeta"><b id="metaCount">0</b><span>ON THE WHEEL</span></div>
           </div>
         </section>
 
         <section class="view" id="viewDare" hidden>
+          <div class="dmode" id="dmode" role="group" aria-label="Dare Draw type">
+            <button data-dm="players" aria-pressed="true">PLAYERS + DARE</button>
+            <button data-dm="only" aria-pressed="false">DARE ONLY</button>
+          </div>
           <div class="pLabel" id="playersLabel">PLAYERS</div>
           <div id="players"></div>
           <div id="dareCard">
@@ -212,7 +226,7 @@ button:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
             <div id="dareAnswer" hidden></div>
           </div>
           <div class="dareBar" id="barIdle">
-            <div class="stepper">
+            <div class="stepper" id="stepper">
               <button id="nMinus" aria-label="Fewer players">&minus;</button>
               <output id="nVal"></output>
               <button id="nPlus" aria-label="More players">+</button>
@@ -247,7 +261,7 @@ button:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
 
       <div id="winnerModal" hidden>
         <div id="winnerCard" role="dialog" aria-modal="true" aria-labelledby="wName">
-          <div class="eyebrow">THE WINNER IS</div>
+          <div class="eyebrow">THE NEXT CONTESTANT IS</div>
           <div id="wName"></div>
           <div class="q">Remove this name?</div>
           <div class="opts">
@@ -279,6 +293,7 @@ button:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
       <button role="tab" data-tab="dares" aria-selected="false">DARES</button>
       <button role="tab" data-tab="winners" aria-selected="false">WINNERS</button>
       <button role="tab" data-tab="settings" aria-selected="false">SETTINGS</button>
+      <button role="tab" data-tab="files" aria-selected="false">FILES</button>
     </nav>
 
     <div class="pBody">
@@ -369,12 +384,34 @@ button:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
         </div>
         <div class="sep"></div>
         <div class="lbl">Backup</div>
-        <p class="hint">Your names and dares are saved in this browser automatically. Copy a backup to keep a spare or move to another computer.</p>
+        <p class="hint">Names and dares always load fresh from your files when the page opens. A backup copies the current session, including anything you typed in or removed.</p>
         <textarea id="backupText" placeholder="Backup text appears here. To restore, paste it here and press Restore."></textarea>
         <div class="btnRow"><button class="pbtn alt" id="backupMake">Create backup</button><button class="pbtn alt" id="backupCopy">Copy</button><button class="pbtn" id="backupRestore">Restore</button></div>
         <div class="sep"></div>
         <button class="pbtn alt warn" data-act="resetAll" id="resetAllBtn">Reset everything</button>
         <p class="hint">Shortcuts: <span class="kbd">Space</span> spin or draw, <span class="kbd">1</span> <span class="kbd">2</span> switch game, <span class="kbd">T</span> timer, <span class="kbd">M</span> music, <span class="kbd">S</span> sounds, <span class="kbd">H</span> panel, <span class="kbd">F</span> fullscreen.</p>
+      </section>
+
+      <section class="pSec" id="tab-files">
+        <p class="hint">Keep <b>names.csv</b> and <b>dares.csv</b> in the same folder as this page. Connect that folder once and the game reads both files, then picks up each change you save.</p>
+        <div class="fbox" id="filesStatus"></div>
+        <div class="btnRow">
+          <button class="pbtn" id="btnChoose">Connect folder</button>
+          <button class="pbtn" id="btnReconnect" hidden>Reconnect</button>
+          <button class="pbtn alt" id="btnReload" hidden>Reload now</button>
+          <button class="pbtn alt" id="btnDisc" hidden>Disconnect</button>
+        </div>
+        <div class="sep"></div>
+        <div class="lbl">Or load the two files by hand</div>
+        <p class="hint">Works in any browser. It reads the files once, so repeat after each change. Select both files together.</p>
+        <div class="btnRow"><button class="pbtn alt" id="btnManual">Choose names and dares files</button></div>
+        <input type="file" id="fileManual" multiple accept=".csv,.xlsx" hidden>
+        <div class="sep"></div>
+        <div class="lbl">File format</div>
+        <p class="hint"><b>names.csv</b>: one name per row in column A, with the header <b>Name</b>.</p>
+        <p class="hint"><b>dares.csv</b>: column A holds the dare, riddle or quiz. Column B holds the optional answer. Headers are <b>Dare</b> and <b>Answer</b>.</p>
+        <p class="hint">Excel files named names.xlsx and dares.xlsx work too (first sheet). Save and close the file in Excel so the game can read it.</p>
+        <p class="hint">Chrome and Edge do not let you connect Desktop, Documents or Downloads themselves. Put this page and both files in a new folder, such as <b>CXWheel</b>, and connect that folder.</p>
       </section>
     </div>
 
@@ -426,12 +463,13 @@ const SAMPLE_DARES=[
 ];
 function sampleNames(){const out=[];for(let i=0;i<100;i++){const f=i%10,k=Math.floor(i/10);out.push({id:uid(),n:FIRST[f]+" "+LAST[(k+7*f)%10],w:true,d:true,s:true})}return out}
 function sampleDaresList(){return SAMPLE_DARES.map(t=>{const [q,a]=t.split(" || ");return{id:uid(),t:q,a:a||"",used:false,s:true}})}
-function freshState(){return{mode:"wheel",names:sampleNames(),dares:sampleDaresList(),winners:[],picked:[],settings:{...DEF_SETTINGS}}}
+function freshState(){return{mode:"wheel",dareMode:"players",names:[],dares:[],winners:[],picked:[],settings:{...DEF_SETTINGS}}}
 let S;
-try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);S={...freshState(),...o,settings:{...DEF_SETTINGS,...(o.settings||{})}};if(!Array.isArray(S.names))S.names=[];if(!Array.isArray(S.dares))S.dares=[]}}catch(e){}
+/* Only settings are remembered. Names and dares are never stored: they come from names.csv and dares.csv each time the page opens. */
+try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);S={...freshState(),mode:o.mode==="dare"?"dare":"wheel",dareMode:o.dareMode==="only"?"only":"players",settings:{...DEF_SETTINGS,...(o.settings||{})}}}}catch(e){}
 if(!S)S=freshState();
 let saveT=0;
-function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},250)}
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({mode:S.mode,dareMode:S.dareMode,settings:S.settings}))}catch(e){}},250)}
 
 /* ============ audio ============ */
 const Audio_=(()=>{
@@ -508,6 +546,7 @@ const sfx=Audio_.sfx;
 let gestured=false;
 function firstGesture(){
   if(gestured)return;gestured=true;Audio_.resume();
+  if(typeof Files!=="undefined"&&Files.pending&&Files.mode==="folder")reconnect();
   if(S.settings.music){Audio_.startMusic();toast("Music is on. Press M to turn it off.")}
 }
 addEventListener("pointerdown",firstGesture,{capture:true});
@@ -669,11 +708,13 @@ function renderDare(){
   const n=clamp(S.settings.n,1,20);const {cols,fs}=playerSize(n);
   const P=$("#players");P.style.setProperty("--cols",cols);P.style.setProperty("--pfs",fs+"px");P.style.fontSize=fs+"px";
   $("#nVal").innerHTML=`${n}<small>PLAYER${n>1?"S":""}</small>`;
+  const only=S.dareMode==="only";P.hidden=only;$("#playersLabel").hidden=only;$("#stepper").hidden=only;
+  $$("#dmode button").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.dm===(only?"only":"players"));b.disabled=DR.phase!=="idle"});
   if(DR.phase==="idle"){
     P.innerHTML=Array.from({length:n},()=>`<div class="chip-p idle">?</div>`).join("");
     const t=$("#dareText");t.classList.remove("reeling");t.style.fontSize="34px";
     const pl=dPool().length,dl=S.dares.filter(x=>!x.used).length;
-    t.textContent=`Press DRAW to pick ${Math.min(n,Math.max(pl,1))} player${n>1?"s":""}. Then reveal their challenge.`;
+    t.textContent=only?`Press DRAW to reveal a challenge. ${dl} left in the pool.`:`Press DRAW to pick ${Math.min(n,Math.max(pl,1))} player${n>1?"s":""}. Then reveal their challenge.`;
     $("#dareAnswer").hidden=true;
     $("#playersLabel").textContent=`${pl} IN THE POOL · ${dl} CHALLENGES LEFT`;
   }
@@ -686,6 +727,7 @@ function clearDrTimers(){DR.timers.forEach(t=>{clearTimeout(t);clearInterval(t)}
 function drawDare(){
   if(S.mode!=="dare"||DR.phase==="drawing")return;
   firstGesture();
+  if(S.dareMode==="only")return drawOnly();
   const pool=dPool(),dp=S.dares.filter(x=>!x.used);
   if(!pool.length){toast(S.settings.skipPicked&&S.picked.length?"Everyone has been drawn. Press Reset drawn players in Settings.":"No names are in the Dare Draw pool. Add names first.");return}
   if(!dp.length){toast("No dares left in the pool. Add more or restore used ones.");return}
@@ -710,6 +752,15 @@ function drawDare(){
     renderDare();
   },1100+n*gap+400));
 }
+function drawOnly(){
+  const dp=S.dares.filter(x=>!x.used);
+  if(!dp.length){toast("No dares left in the pool. Add more or restore used ones.");return}
+  clearDrTimers();DR.players=[];DR.dare=dp[randInt(dp.length)];DR.phase="drawing";DR.step=3;
+  const t=$("#dareText");t.classList.add("reeling");$("#dareAnswer").hidden=true;
+  renderDare();Audio_.duck(true);sfx.whoosh();
+  const dv=setInterval(()=>{const d=dp[randInt(dp.length)];t.style.fontSize="30px";t.textContent=d.t.length>90?d.t.slice(0,88)+"\u2026":d.t;sfx.shuffle()},90);DR.timers.push(dv);
+  DR.timers.push(setTimeout(()=>{clearInterval(dv);showDare()},1800));
+}
 function revealDare(){
   if(S.mode!=="dare"||DR.phase!=="picked")return;
   const dp=S.dares.filter(x=>!x.used);
@@ -732,6 +783,7 @@ function endDare(removeIt){
 $("#drawBtn").addEventListener("click",drawDare);
 $("#redrawPlayers").addEventListener("click",()=>{if(DR.phase!=="picked")return;DR.phase="idle";drawDare()});
 $("#revealDare").addEventListener("click",revealDare);
+$$("#dmode button").forEach(b=>b.addEventListener("click",()=>{if(DR.phase!=="idle")return;S.dareMode=b.dataset.dm;save();renderDare()}));
 $("#nMinus").addEventListener("click",()=>{S.settings.n=clamp(S.settings.n-1,1,20);$("#setN").value=S.settings.n;save();renderDare()});
 $("#nPlus").addEventListener("click",()=>{S.settings.n=clamp(S.settings.n+1,1,20);$("#setN").value=S.settings.n;save();renderDare()});
 $("#keepDare").addEventListener("click",()=>endDare(false));
@@ -838,14 +890,14 @@ $("#nameIn").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault
 $("#nameIn").addEventListener("paste",e=>{const t=(e.clipboardData||window.clipboardData).getData("text");if(/[\n;\t]/.test(t)){e.preventDefault();const r=addNames(parseNames(t));toast(`${r.added} added${r.dups?`, ${r.dups} duplicate${r.dups>1?"s":""} skipped`:""}.`)}});
 $("#namePasteAdd").addEventListener("click",()=>{const el=$("#namePaste"),list=parseNames(el.value);if(!list.length){toast("Paste some names first.");return}const r=addNames(list);el.value="";toast(`${r.added} added${r.dups?`, ${r.dups} duplicate${r.dups>1?"s":""} skipped`:""}.`)});
 $("#nameFileBtn").addEventListener("click",()=>$("#nameFile").click());
-$("#nameFile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;readFile(f,t=>{const r=addNames(parseNames(t));toast(`${r.added} added${r.dups?`, ${r.dups} duplicate${r.dups>1?"s":""} skipped`:""}.`)});e.target.value=""});
+$("#nameFile").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{const list=/\.(csv|xlsx)$/i.test(f.name)?rowsToNames(await fileRows(f)):parseNames(await f.text());const r=addNames(list);toast(`${r.added} added${r.dups?`, ${r.dups} duplicate${r.dups>1?"s":""} skipped`:""}.`)}catch(err){toast("Could not read that file.")}});
 $("#nameSearch").addEventListener("input",renderNames);
 function addOneDare(){const el=$("#dareIn"),l=parseDares(el.value);if(!l.length)return;addDares(l);el.value="";el.focus();toast("Added.")}
 $("#dareAdd").addEventListener("click",addOneDare);
 $("#dareIn").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addOneDare()}});
 $("#darePasteAdd").addEventListener("click",()=>{const el=$("#darePaste"),l=parseDares(el.value);if(!l.length){toast("Paste some dares first.");return}addDares(l);el.value="";toast(`${l.length} added.`)});
 $("#dareFileBtn").addEventListener("click",()=>$("#dareFile").click());
-$("#dareFile").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;readFile(f,t=>{const l=parseDares(t);addDares(l);toast(`${l.length} added.`)});e.target.value=""});
+$("#dareFile").addEventListener("change",async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;try{if(/\.(csv|xlsx)$/i.test(f.name)){const l=rowsToDares(await fileRows(f));addDareItems(l);toast(`${l.length} added.`)}else{const l=parseDares(await f.text());addDares(l);toast(`${l.length} added.`)}}catch(err){toast("Could not read that file.")}});
 /* edit all names as text */
 $("#nameEditSave").addEventListener("click",()=>{
   const lines=$("#nameEdit").value.split(/\r?\n/).map(cleanLine).filter(Boolean).map(s=>s.slice(0,80));
@@ -907,12 +959,233 @@ $("#backupRestore").addEventListener("click",()=>{
   try{const o=JSON.parse($("#backupText").value);if(!Array.isArray(o.names)||!Array.isArray(o.dares))throw 0;S.names=o.names;S.dares=o.dares;S.winners=o.winners||[];S.settings={...DEF_SETTINGS,...(o.settings||{})};applySettingsUI();changed("names","dares","winners");fitStage();Audio_.applyVol();toast("Backup restored.")}catch(e){toast("That text is not a valid backup.")}
 });
 
+
+/* ============ names.csv / dares.csv ============ */
+function parseCsv(text){
+  text=String(text).replace(/^﻿/,"");
+  const first=text.split(/\r?\n/,1)[0]||"";const delim=(first.includes(";")&&!first.includes(","))?";":",";
+  const rows=[];let row=[],cur="",q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+    else if(c==='"'&&cur==="")q=true;
+    else if(c===delim){row.push(cur);cur=""}
+    else if(c==="\n"||c==="\r"){if(c==="\r"&&text[i+1]==="\n")i++;row.push(cur);rows.push(row);row=[];cur=""}
+    else cur+=c}
+  if(cur!==""||row.length){row.push(cur);rows.push(row)}
+  return rows.map(r=>r.map(x=>x.trim()));
+}
+async function inflateRaw(u8){const ds=new DecompressionStream("deflate-raw");return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer())}
+async function unzip(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf);let e=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-66000);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
+  if(e<0)throw new Error("not an Excel file");
+  const cnt=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const files={};
+  for(let i=0;i<cnt;i++){
+    if(dv.getUint32(p,true)!==0x02014b50)break;
+    const method=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),off=dv.getUint32(p+42,true);
+    files[new TextDecoder().decode(u8.subarray(p+46,p+46+nl))]={method,cs,off};p+=46+nl+el+cl;
+  }
+  return{files,async read(name){const f=files[name];if(!f)return null;const ln=dv.getUint16(f.off+26,true),le=dv.getUint16(f.off+28,true),st=f.off+30+ln+le,data=u8.subarray(st,st+f.cs);return new TextDecoder().decode(f.method===0?data:await inflateRaw(data))}};
+}
+async function parseXlsx(buf){
+  const z=await unzip(buf);
+  let sn="xl/worksheets/sheet1.xml";
+  if(!z.files[sn])sn=Object.keys(z.files).filter(n=>/^xl\/worksheets\/[^/]+\.xml$/.test(n)).sort()[0];
+  if(!sn)throw new Error("no sheet found");
+  const dp=new DOMParser(),ss=[];
+  const ssx=await z.read("xl/sharedStrings.xml");
+  if(ssx)dp.parseFromString(ssx,"application/xml").querySelectorAll("si").forEach(si=>ss.push([...si.getElementsByTagName("t")].map(t=>t.textContent).join("")));
+  const d=dp.parseFromString(await z.read(sn),"application/xml"),rows=[];
+  d.querySelectorAll("row").forEach(r=>{
+    const row=[];
+    r.querySelectorAll("c").forEach(c=>{
+      const m=/^([A-Z]+)/.exec(c.getAttribute("r")||"");let ci=row.length;
+      if(m){ci=0;for(const ch of m[1])ci=ci*26+ch.charCodeAt(0)-64;ci--}
+      const t=c.getAttribute("t"),v=c.querySelector("v");let val="";
+      if(t==="s"&&v)val=ss[+v.textContent]||"";else if(t==="inlineStr")val=[...c.getElementsByTagName("t")].map(x=>x.textContent).join("");else if(v)val=v.textContent;
+      while(row.length<ci)row.push("");row[ci]=String(val).trim();
+    });
+    rows.push(row);
+  });
+  return rows;
+}
+async function fileRows(f){return/\.xlsx$/i.test(f.name)?parseXlsx(await f.arrayBuffer()):parseCsv(await f.text())}
+function rowsToNames(rows){
+  const r=rows.filter(x=>x.some(c=>c));
+  if(r.length&&/^(full\s*)?names?$/i.test(r[0][0]||""))r.shift();
+  return r.map(x=>cleanLine(x[0]||"")).filter(Boolean).map(x=>x.slice(0,80));
+}
+function rowsToDares(rows){
+  const r=rows.filter(x=>x.some(c=>c));
+  if(r.length&&/^(dares?|questions?|riddles?|challenges?|prompts?|text)$/i.test(r[0][0]||""))r.shift();
+  return r.map(x=>{let t=(x[0]||"").replace(/\s+/g," ").trim(),a=(x[1]||"").trim();if(t.includes("||")){const [q,...z]=t.split("||");t=q.trim();if(!a)a=z.join("||").trim()}return{t,a}}).filter(x=>x.t);
+}
+function addDareItems(items){items.forEach(x=>S.dares.push({id:uid(),t:x.t,a:x.a||"",used:false,s:false}));changed("dares");return items.length}
+function mergeNames(list){
+  const pool=new Map();S.names.forEach(x=>{if(x.f){const k=x.n.toLowerCase();if(!pool.has(k))pool.set(k,[]);pool.get(k).push(x)}});
+  const keep=new Set(),seen=new Set();let added=0;
+  for(const n of list){
+    const k=n.toLowerCase();
+    if(!S.settings.allowDup){if(seen.has(k))continue;seen.add(k)}
+    let it=null;const a=pool.get(k);
+    if(a&&a.length)it=a.shift();
+    else if(!S.settings.allowDup){it=S.names.find(x=>!x.f&&x.n.toLowerCase()===k);if(it)it.f=true}
+    if(!it){it={id:uid(),n,w:true,d:true,s:false,f:true};S.names.push(it);added++}
+    keep.add(it);
+  }
+  const before=S.names.length;S.names=S.names.filter(x=>!x.f||keep.has(x));
+  return{added,removed:before-S.names.length};
+}
+function mergeDares(items){
+  const pool=new Map();S.dares.forEach(x=>{if(x.f){const k=x.t.toLowerCase();if(!pool.has(k))pool.set(k,[]);pool.get(k).push(x)}});
+  const keep=new Set(),seen=new Set();let added=0;
+  for(const d of items){
+    const k=d.t.toLowerCase();if(seen.has(k))continue;seen.add(k);
+    let it=null;const a=pool.get(k);
+    if(a&&a.length)it=a.shift();else{it=S.dares.find(x=>!x.f&&x.t.toLowerCase()===k);if(it)it.f=true}
+    if(it)it.a=d.a;else{it={id:uid(),t:d.t,a:d.a,used:false,s:false,f:true};S.dares.push(it);added++}
+    keep.add(it);
+  }
+  const before=S.dares.length;S.dares=S.dares.filter(x=>!x.f||keep.has(x));
+  return{added,removed:before-S.dares.length};
+}
+function kvOpen(){return new Promise((res,rej)=>{const r=indexedDB.open("jwcx-wheel",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function kvGet(k){try{const db=await kvOpen();return await new Promise(res=>{const q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}}
+async function kvSet(k,v){try{const db=await kvOpen();await new Promise((res,rej)=>{const t=db.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){}}
+async function kvDel(k){try{const db=await kvOpen();await new Promise(res=>{const t=db.transaction("kv","readwrite");t.objectStore("kv").delete(k);t.oncomplete=res;t.onerror=res})}catch(e){}}
+const hashStr=t=>{let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return t.length+":"+h};
+const Files={mode:"none",dir:null,pending:false,busy:false,timer:0,last:0,meta:{names:{},dares:{}}};
+async function pickSource(kind){
+  if(Files.mode==="http"){
+    for(const ext of ["csv","xlsx"]){
+      let r;try{r=await fetch(kind+"."+ext,{cache:"no-store"})}catch(e){continue}
+      if(!r.ok)continue;
+      if(ext==="csv"){const t=await r.text();return{name:kind+".csv",sig:hashStr(t),load:async()=>parseCsv(t)}}
+      const b=await r.arrayBuffer();return{name:kind+".xlsx",sig:"x"+b.byteLength+":"+hashStr(String.fromCharCode(...new Uint8Array(b.slice(0,2000)))),load:()=>parseXlsx(b)};
+    }
+    return null;
+  }
+  if(Files.mode==="folder"&&Files.dir){
+    for(const ext of ["csv","xlsx"]){
+      let h;try{h=await Files.dir.getFileHandle(kind+"."+ext)}catch(e){if(e&&e.name==="NotAllowedError")throw e;continue}
+      const f=await h.getFile();
+      return{name:f.name,sig:f.lastModified+":"+f.size,load:()=>fileRows(f)};
+    }
+  }
+  return null;
+}
+function applyRows(kind,rows,quiet){
+  if(kind==="names"){
+    S.names=S.names.filter(x=>!x.s);const list=rowsToNames(rows),r=mergeNames(list);changed("names");return{count:list.length,...r};
+  }
+  S.dares=S.dares.filter(x=>!x.s);const items=rowsToDares(rows),r=mergeDares(items);changed("dares");return{count:items.length,...r};
+}
+async function syncFiles(force){
+  if(Files.busy)return;Files.busy=true;const done=[];
+  try{
+    for(const kind of ["names","dares"]){
+      const m=Files.meta[kind];
+      try{
+        const src=await pickSource(kind);
+        if(!src){m.status="missing";continue}
+        if(!force&&m.sig===src.sig&&m.status==="ok"){m.checked=Date.now();continue}
+        const rows=await src.load(),r=applyRows(kind,rows);
+        Object.assign(m,{status:"ok",sig:src.sig,file:src.name,count:r.count,time:Date.now(),checked:Date.now(),error:""});
+        done.push(`${r.count} ${kind}`);
+      }catch(e){
+        if(e&&e.name==="NotAllowedError"){Files.pending=true;stopPoll()}
+        m.status="error";m.error=(e&&e.message)||"unknown error";
+      }
+    }
+  }finally{Files.busy=false}
+  Files.last=Date.now();renderFiles();
+  if(done.length)toast("Loaded from files: "+done.join(", ")+".");
+}
+function startPoll(){stopPoll();Files.timer=setInterval(()=>syncFiles(false),3000)}
+function stopPoll(){clearInterval(Files.timer);Files.timer=0}
+async function startFolder(dir){Files.dir=dir;Files.mode="folder";Files.pending=false;await syncFiles(true);startPoll()}
+async function chooseFolder(){
+  if(!window.showDirectoryPicker){toast("This browser cannot connect a folder. Use Chrome or Edge, or load the files by hand below.");return}
+  try{
+    const dir=await window.showDirectoryPicker({id:"jwcx",mode:"read"});
+    await kvSet("dir",dir);await startFolder(dir);
+  }catch(e){
+    if(e&&e.name!=="AbortError")toast("That folder cannot be connected. Chrome blocks Desktop, Documents and Downloads. Use a new folder inside one of them.");
+  }
+}
+async function reconnect(){
+  if(!Files.dir)return chooseFolder();
+  try{const p=await Files.dir.requestPermission({mode:"read"});if(p==="granted"){await startFolder(Files.dir)}else toast("Permission was not given.")}
+  catch(e){toast("Could not reconnect. Choose the folder again.")}
+  renderFiles();
+}
+async function disconnectFiles(){
+  stopPoll();await kvDel("dir");Files.dir=null;Files.mode="none";Files.pending=false;Files.meta={names:{},dares:{}};
+  S.names.forEach(x=>x.f=false);S.dares.forEach(x=>x.f=false);save();renderFiles();toast("Disconnected. Your current lists stay as they are.");
+}
+async function loadManual(list){
+  const got=[];
+  for(const f of list){
+    const base=f.name.toLowerCase(),kind=base.includes("dare")?"dares":base.includes("name")?"names":null;
+    if(!kind){toast("Name the files names.csv and dares.csv.");continue}
+    try{const r=applyRows(kind,await fileRows(f));Files.meta[kind]={status:"ok",file:f.name,count:r.count,time:Date.now(),checked:Date.now()};got.push(`${r.count} ${kind}`)}
+    catch(e){Files.meta[kind]={status:"error",error:(e&&e.message)||"unknown error"}}
+  }
+  if(Files.mode==="none")Files.mode="manual";
+  renderFiles();if(got.length)toast("Loaded: "+got.join(", ")+".");
+}
+function renderFiles(){
+  const tm=t=>t?new Date(t).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"}):"";
+  const line=(kind,unit)=>{
+    const m=Files.meta[kind];let cls="wait",txt="Not loaded yet.";
+    if(m.status==="ok"){cls="ok";txt=`<b>${esc(m.file)}</b>: ${m.count} ${unit}. Checked ${tm(m.checked)}.`}
+    else if(m.status==="missing"){cls="bad";txt=`<b>${kind}.csv</b> was not found in this folder.`}
+    else if(m.status==="error"){cls="bad";txt=`Could not read <b>${kind}</b>: ${esc(m.error||"")}. If the file is open in Excel, save and close it, then press Reload now.`}
+    return`<div class="fline"><span class="dot ${cls}"></span><span>${txt}</span></div>`;
+  };
+  let head;
+  if(Files.mode==="folder"&&Files.pending)head=`<div class="fline"><span class="dot wait"></span><span>Folder <b>${esc(Files.dir&&Files.dir.name||"")}</b> is remembered. Press Reconnect and allow access so the game can read it again.</span></div>`;
+  else if(Files.mode==="folder")head=`<div class="fline"><span class="dot ok"></span><span>Connected to folder <b>${esc(Files.dir&&Files.dir.name||"")}</b>. Changes you save appear within a few seconds.</span></div>`;
+  else if(Files.mode==="http")head=`<div class="fline"><span class="dot ok"></span><span>Reading names.csv and dares.csv from the same address as this page. Changes appear within a few seconds.</span></div>`;
+  else if(Files.mode==="manual")head=`<div class="fline"><span class="dot wait"></span><span>Files were loaded by hand. Load them again after you change them.</span></div>`;
+  else head=`<div class="fline"><span class="dot"></span><span>Not connected. The game uses the names and dares you added here.</span></div>`;
+  $("#filesStatus").innerHTML=head+(Files.mode!=="none"&&!(Files.mode==="folder"&&Files.pending)?line("names","names")+line("dares","dares"):"");
+  const folder=Files.mode==="folder",live=folder||Files.mode==="http";
+  $("#btnChoose").hidden=Files.mode==="http";$("#btnChoose").textContent=folder?"Choose another folder":"Connect folder";
+  $("#btnReconnect").hidden=!(folder&&Files.pending);
+  $("#btnReload").hidden=!(live&&!Files.pending);$("#btnDisc").hidden=!(folder);
+}
+$("#btnChoose").addEventListener("click",chooseFolder);
+$("#btnReconnect").addEventListener("click",reconnect);
+$("#btnReload").addEventListener("click",()=>syncFiles(true));
+$("#btnDisc").addEventListener("click",disconnectFiles);
+$("#btnManual").addEventListener("click",()=>$("#fileManual").click());
+$("#fileManual").addEventListener("change",e=>{const l=[...e.target.files];e.target.value="";if(l.length)loadManual(l)});
+async function initFiles(){
+  renderFiles();
+  if(/^https?:$/.test(location.protocol)){
+    Files.mode="http";await syncFiles(true);
+    if(Files.meta.names.status==="missing"&&Files.meta.dares.status==="missing"){Files.mode="none";renderFiles()}else startPoll();
+    return;
+  }
+  if(window.showDirectoryPicker){
+    const dir=await kvGet("dir");
+    if(dir){
+      Files.dir=dir;Files.mode="folder";let p="prompt";
+      try{p=await dir.queryPermission({mode:"read"})}catch(e){}
+      if(p==="granted"){await syncFiles(true);startPoll()}
+      else{Files.pending=true;renderFiles();setTab("files");toast("Press Reconnect in the Files tab to load names.csv and dares.csv.")}
+    }
+  }
+}
+
 /* ============ boot ============ */
 applySettingsUI();renderNames();renderDares();renderWinners();
 $("#app").classList.toggle("noPanel",innerWidth<1000);
 setMode(S.mode);
 if(S.settings.music)$("#fMusic").setAttribute("aria-pressed","true");
 fitStage();
+initFiles().then(()=>{if(!S.names.length&&Files.mode==="none")setTab("files")});
 addEventListener("resize",fitStage);
 new ResizeObserver(()=>{if(S.mode==="wheel")buildWheel()}).observe($("#wheelBox"));
 if(document.fonts&&document.fonts.load){Promise.all([document.fonts.load("600 20px Montserrat"),document.fonts.load("20px 'Bebas Neue'")]).then(()=>buildWheel()).catch(()=>{})}
