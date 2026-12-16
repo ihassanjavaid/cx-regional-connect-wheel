@@ -485,7 +485,7 @@ function toast(msg){const t=$("#toast");t.textContent=msg;t.hidden=false;clearTi
 
 /* ============ state ============ */
 const KEY="jazzdost.wheel.v1";
-const DEF_SETTINGS={spinSec:8,n:3,textScale:100,sfx:true,sfxVol:70,music:true,musicVol:35,allowDup:false,skipPicked:false,screen:"smd",cw:896,ch:740,timerSec:60};
+const DEF_SETTINGS={spinSec:8,n:3,textScale:40,v:2,sfx:true,sfxVol:70,music:true,musicVol:35,allowDup:false,skipPicked:false,screen:"smd",cw:896,ch:740,timerSec:60};
 const FIRST=["Ayesha","Bilal","Hamza","Sana","Usman","Maryam","Faisal","Hira","Omar","Zainab"];
 const LAST=["Khan","Ahmed","Malik","Sheikh","Qureshi","Raza","Butt","Chaudhry","Siddiqui","Hussain"];
 const SAMPLE_DARES=[
@@ -508,7 +508,7 @@ function freshState(){return{mode:"wheel",dareMode:"players",names:[],dares:[],i
 let S;
 let dview="group";const DK=()=>dview==="indiv"?"idares":"dares";
 /* Only settings are remembered. Names and dares are never stored: they come from names.csv and dares.csv each time the page opens. */
-try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);S={...freshState(),mode:o.mode==="dare"?"dare":"wheel",dareMode:o.dareMode==="only"?"only":"players",settings:{...DEF_SETTINGS,...(o.settings||{})}}}}catch(e){}
+try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);S={...freshState(),mode:o.mode==="dare"?"dare":"wheel",dareMode:o.dareMode==="only"?"only":"players",settings:{...DEF_SETTINGS,...(o.settings||{}),...((o.settings&&o.settings.v===2)?{}:{textScale:40,v:2})}}}}catch(e){}
 if(!S)S=freshState();
 let saveT=0;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({mode:S.mode,dareMode:S.dareMode,settings:S.settings}))}catch(e){}},250)}
